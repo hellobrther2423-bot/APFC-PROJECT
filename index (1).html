@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APFC Monitor — Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0c10; --bg2: #111318; --bg3: #181b22;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0; --muted: #666a78; --dim: #3a3e4a;
+    --green: #00e5a0; --green-dim: rgba(0,229,160,0.12);
+    --amber: #ffb340; --amber-dim: rgba(255,179,64,0.12);
+    --red: #ff4f5e;   --red-dim: rgba(255,79,94,0.12);
+    --blue: #4f9eff;  --blue-dim: rgba(79,158,255,0.10);
+    --radius: 12px;   --radius-sm: 8px;
+  }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh; padding: 24px 20px 40px;
+    max-width: 680px; margin: 0 auto;
+  }
+
+  /* DEMO BANNER */
+  .demo-bar {
+    background: rgba(79,158,255,0.08);
+    border: 1px solid rgba(79,158,255,0.22);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--blue); margin-bottom: 20px;
+  }
+  .demo-bar-icon { font-size: 14px; }
+  .demo-bar a { color: var(--blue); }
+
+  /* HEADER */
+  .header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+  }
+  .header-left h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; color: #fff; }
+  .header-left p { font-size: 12px; color: var(--muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .live-pill {
+    display: flex; align-items: center; gap: 7px;
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 500;
+  }
+  .pill-demo { background: var(--blue-dim); border: 1px solid rgba(79,158,255,0.2); color: var(--blue); }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; animation: blink 1.4s ease-in-out infinite; }
+  .dot-demo { background: var(--blue); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* CONTROLS */
+  .controls {
+    display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .btn {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2); background: var(--bg2);
+    font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+    color: var(--muted); cursor: pointer; transition: all 0.2s;
+  }
+  .btn:hover { background: var(--bg3); color: var(--text); }
+  .btn.active-green { background: var(--green-dim); border-color: rgba(0,229,160,0.3); color: var(--green); }
+  .btn.active-red   { background: var(--red-dim);   border-color: rgba(255,79,94,0.3);   color: var(--red);   }
+
+  /* BANNER */
+  .banner {
+    border-radius: var(--radius); border: 1px solid var(--border2);
+    padding: 14px 18px; display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 20px;
+    transition: background 0.5s, border-color 0.5s; flex-wrap: wrap; gap: 10px;
+  }
+  .banner-left { display: flex; align-items: center; gap: 12px; }
+  .banner-icon {
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .banner-title { font-size: 14px; font-weight: 600; }
+  .banner-sub { font-size: 11px; color: var(--muted); margin-top: 1px; font-family: 'DM Mono', monospace; }
+  .banner-pf { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; transition: color 0.4s; }
+
+  /* GRID */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+  @media(min-width: 540px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; border-radius: var(--radius) var(--radius) 0 0; opacity: 0; transition: opacity 0.4s;
+  }
+  .card.ac-green::before { background: var(--green); opacity: 1; }
+  .card.ac-blue::before  { background: var(--blue);  opacity: 1; }
+  .card.ac-amber::before { background: var(--amber); opacity: 1; }
+  .card-label { font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; font-family: 'DM Mono', monospace; }
+  .card-value { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500; color: #fff; line-height: 1; transition: color 0.4s; }
+  .card-unit  { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+  .card-sub   { font-size: 10px; color: var(--dim); margin-top: 6px; font-family: 'DM Mono', monospace; }
+
+  /* PF SECTION */
+  .pf-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .pf-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .pf-label  { font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .pf-track-wrap { position: relative; height: 6px; border-radius: 6px; background: var(--bg3); overflow: hidden; margin-bottom: 8px; }
+  .pf-fill { height: 100%; border-radius: 6px; transition: width 0.5s cubic-bezier(.4,0,.2,1), background 0.5s; }
+  .pf-marker-line { position: absolute; top: -4px; width: 1px; height: 14px; background: rgba(255,255,255,0.15); }
+  .pf-markers { display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--dim); }
+
+  /* ROW 2 */
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .relay-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .relay-indicator {
+    width: 48px; height: 24px; border-radius: 12px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    position: relative; margin-bottom: 10px; transition: background 0.4s, border-color 0.4s;
+  }
+  .relay-knob {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--dim);
+    position: absolute; top: 2px; left: 3px;
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1), background 0.4s;
+  }
+  .relay-on .relay-indicator { background: rgba(0,229,160,0.15); border-color: rgba(0,229,160,0.3); }
+  .relay-on .relay-knob { transform: translateX(24px); background: var(--green); }
+  .relay-label { font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+  .relay-state { font-size: 15px; font-weight: 600; }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 500; margin-top: 6px; }
+  .chip-green { background: var(--green-dim); color: var(--green); }
+  .chip-amber { background: var(--amber-dim); color: var(--amber); }
+  .chip-red   { background: var(--red-dim);   color: var(--red);   }
+  .chip-blue  { background: var(--blue-dim);  color: var(--blue);  }
+
+  /* CHART */
+  .chart-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .chart-wrap { position: relative; width: 100%; height: 140px; }
+
+  /* LOG */
+  .log-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .log-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .log-box { font-family: 'DM Mono', monospace; font-size: 11px; max-height: 100px; overflow-y: auto; }
+  .log-row { display: flex; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+  .log-ts { color: var(--dim); flex-shrink: 0; }
+  .log-green { color: var(--green); } .log-amber { color: var(--amber); } .log-red { color: var(--red); }
+
+  /* FOOTER */
+  .footer { display: flex; justify-content: space-between; margin-top: 24px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--dim); flex-wrap: wrap; gap: 6px; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- DEMO NOTE -->
+<div class="demo-bar">
+  <span class="demo-bar-icon">ℹ</span>
+  <span>
+    <strong>Demo mode</strong> — simulates ESP32 APFC logic in the browser.
+    On hardware, connect to <code>APFC_Project_Mustafa</code> Wi-Fi then open <code>192.168.4.1</code>.
+  </span>
+</div>
+
+<div class="header">
+  <div class="header-left">
+    <h1>APFC Monitor</h1>
+    <p>Automatic Power Factor Correction · ESP32</p>
+  </div>
+  <div class="live-pill pill-demo"><div class="live-dot dot-demo"></div>DEMO</div>
+</div>
+
+<!-- SIMULATION CONTROLS -->
+<div class="controls">
+  <button class="btn active-green" id="btnNormal" onclick="setMode('normal')">▶ Normal</button>
+  <button class="btn" id="btnFault"  onclick="setMode('fault')">⚡ Simulate Fault</button>
+</div>
+
+<!-- STATUS BANNER -->
+<div class="banner" id="banner">
+  <div class="banner-left">
+    <div class="banner-icon" id="bannerIcon">✓</div>
+    <div>
+      <div class="banner-title" id="bannerTitle">System Normal</div>
+      <div class="banner-sub" id="bannerSub">Capacitor bank · OFF</div>
+    </div>
+  </div>
+  <div class="banner-pf" id="bannerPF">PF 1.00</div>
+</div>
+
+<!-- METRIC CARDS -->
+<div class="grid">
+  <div class="card ac-green">
+    <div class="card-label">Real Current</div>
+    <div class="card-value"><span id="amps">—</span><span class="card-unit">A</span></div>
+    <div class="card-sub">RMS · ACS712</div>
+  </div>
+  <div class="card ac-blue">
+    <div class="card-label">Apparent Power</div>
+    <div class="card-value"><span id="power">—</span><span class="card-unit">VA</span></div>
+    <div class="card-sub">S = V × I</div>
+  </div>
+  <div class="card ac-amber">
+    <div class="card-label">Reactive Power</div>
+    <div class="card-value"><span id="reactive">—</span><span class="card-unit">VAR</span></div>
+    <div class="card-sub">Q = √(S²−P²)</div>
+  </div>
+  <div class="card ac-green">
+    <div class="card-label">Real Power</div>
+    <div class="card-value"><span id="realPow">—</span><span class="card-unit">W</span></div>
+    <div class="card-sub">P = S × PF</div>
+  </div>
+</div>
+
+<!-- PF BAR -->
+<div class="pf-section">
+  <div class="pf-header">
+    <span class="pf-label">Power Factor</span>
+    <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">Target ≥ 0.95</span>
+  </div>
+  <div class="pf-track-wrap">
+    <div class="pf-fill" id="pfFill" style="width:100%;background:var(--green);"></div>
+    <div class="pf-marker-line" style="left:60%;"></div><!-- 0.80 -->
+    <div class="pf-marker-line" style="left:90%;"></div><!-- 0.95 -->
+  </div>
+  <div class="pf-markers">
+    <span>0.50</span><span>0.65</span><span>0.80</span><span>0.95</span><span>1.00</span>
+  </div>
+</div>
+
+<!-- RELAY + STATUS -->
+<div class="row2">
+  <div class="relay-card" id="relayCard">
+    <div class="relay-label">Capacitor Relay</div>
+    <div class="relay-indicator"><div class="relay-knob"></div></div>
+    <div class="relay-state" id="relayState">Open</div>
+    <div class="chip chip-amber" id="relayChip">Idle · Pin 26</div>
+  </div>
+  <div class="relay-card">
+    <div class="relay-label">System Status</div>
+    <div style="font-size:18px;font-weight:600;margin:10px 0 6px;" id="sysStatus">Normal</div>
+    <div class="chip chip-green" id="sysChip">Optimal</div>
+  </div>
+</div>
+
+<!-- PF TREND CHART -->
+<div class="chart-section">
+  <div class="chart-header">
+    <span class="pf-label">PF Trend</span>
+    <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);">Last 40 readings</span>
+  </div>
+  <div class="chart-wrap"><canvas id="pfChart"></canvas></div>
+</div>
+
+<!-- LOG -->
+<div class="log-section">
+  <div class="log-header">
+    <span class="pf-label">Event Log</span>
+    <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);" id="logCount">0 events</span>
+  </div>
+  <div class="log-box" id="logBox"></div>
+</div>
+
+<div class="footer">
+  <span>APFC Project · Mustafa</span>
+  <span id="footerTs">—</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── State (mirrors ESP32 logic exactly) ──────────────────────────────────────
+var mode = 'normal';
+var simulating = false;
+var pf = 1.0;
+var pfHistory = Array(40).fill(1.0);
+var logEntries = [];
+var lastStatus = '';
+var lastCap = '';
+var chart;
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function ts() {
+  var d = new Date();
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+function pfColor(v) {
+  if (v >= 0.95) return 'var(--green)';
+  if (v > 0.80)  return 'var(--amber)';
+  return 'var(--red)';
+}
+function fakeAmps(multiplier) {
+  return (Math.random() * 0.04 + 0.012) * (multiplier || 1);
+}
+
+// ── Log ──────────────────────────────────────────────────────────────────────
+function addLog(msg, cls) {
+  logEntries.unshift({ t: ts(), msg: msg, cls: cls || 'green' });
+  if (logEntries.length > 40) logEntries.pop();
+  var box = document.getElementById('logBox');
+  box.innerHTML = '';
+  logEntries.forEach(function(e) {
+    var row = document.createElement('div');
+    row.className = 'log-row';
+    row.innerHTML = '<span class="log-ts">' + e.t + '</span><span class="log-' + e.cls + '">' + e.msg + '</span>';
+    box.appendChild(row);
+  });
+  document.getElementById('logCount').textContent = logEntries.length + ' events';
+}
+
+// ── Mode control ─────────────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  simulating = false;
+  document.getElementById('btnNormal').className = m === 'normal' ? 'btn active-green' : 'btn';
+  document.getElementById('btnFault').className  = m === 'fault'  ? 'btn active-red'   : 'btn';
+  if (m === 'normal') addLog('Mode → Normal. Relay open.', 'green');
+  else addLog('Fault injected — PF dropped to 0.65', 'red');
+}
+
+// ── Main update (runs every 400 ms — same as ESP32 delay(200)+fetch) ─────────
+function tick() {
+  var amps, sysStatus, capStatus;
+
+  // ── Mirrors ESP32 loop() logic ─────────────────────────────────
+  if (mode === 'normal') {
+    pf = 1.0;
+    simulating = false;
+    amps = fakeAmps(1);
+    sysStatus = 'Normal';
+    capStatus = 'OFF';
+  } else {
+    amps = fakeAmps(2.8);
+    if (!simulating) {
+      simulating = true;
+      pf = 0.65;
+      sysStatus = 'Fault Detected!';
+      capStatus = 'Connecting...';
+    } else {
+      sysStatus = 'Correcting...';
+      capStatus = 'ON (Active)';
+      if (pf < 0.95) {
+        pf = Math.min(0.95, pf + 0.03);
+        if (pf >= 0.95) addLog('PF correction complete — PF ≥ 0.95', 'green');
+      } else {
+        sysStatus = 'Optimized';
+      }
+    }
+  }
+  // ── End ESP32 mirror ───────────────────────────────────────────
+
+  var S   = 220 * amps;
+  var P   = S * pf;
+  var Q   = Math.sqrt(Math.max(0, S * S - P * P));
+  var col = pfColor(pf);
+  var pct = Math.max(0, Math.min(100, ((pf - 0.50) / 0.50) * 100));
+
+  // Metrics
+  document.getElementById('amps').textContent    = amps.toFixed(3);
+  document.getElementById('power').textContent   = S.toFixed(1);
+  document.getElementById('reactive').textContent = Q.toFixed(1);
+  document.getElementById('realPow').textContent  = P.toFixed(1);
+
+  // PF bar
+  document.getElementById('pfFill').style.width      = pct.toFixed(1) + '%';
+  document.getElementById('pfFill').style.background = col;
+  document.getElementById('bannerPF').textContent    = 'PF ' + pf.toFixed(2);
+  document.getElementById('bannerPF').style.color    = col;
+
+  // Banner
+  var banner = document.getElementById('banner');
+  var icon   = document.getElementById('bannerIcon');
+  if (sysStatus === 'Normal' || sysStatus === 'Optimized') {
+    banner.style.background   = 'rgba(0,229,160,0.05)';
+    banner.style.borderColor  = 'rgba(0,229,160,0.2)';
+    icon.textContent = '✓';
+  } else if (sysStatus === 'Correcting...') {
+    banner.style.background   = 'rgba(255,179,64,0.05)';
+    banner.style.borderColor  = 'rgba(255,179,64,0.2)';
+    icon.textContent = '↻';
+  } else {
+    banner.style.background   = 'rgba(255,79,94,0.05)';
+    banner.style.borderColor  = 'rgba(255,79,94,0.2)';
+    icon.textContent = '!';
+  }
+  document.getElementById('bannerTitle').textContent = sysStatus;
+  document.getElementById('bannerSub').textContent   = 'Capacitor bank · ' + capStatus;
+
+  // Relay
+  var relayCard = document.getElementById('relayCard');
+  var relayChip = document.getElementById('relayChip');
+  if (capStatus !== 'OFF') {
+    relayCard.classList.add('relay-on');
+    document.getElementById('relayState').textContent = 'Closed';
+    relayChip.className = 'chip chip-green';
+    relayChip.textContent = 'Active · Pin 26';
+  } else {
+    relayCard.classList.remove('relay-on');
+    document.getElementById('relayState').textContent = 'Open';
+    relayChip.className = 'chip chip-amber';
+    relayChip.textContent = 'Idle · Pin 26';
+  }
+
+  // Sys chip
+  var sysChip = document.getElementById('sysChip');
+  document.getElementById('sysStatus').textContent = sysStatus;
+  if (pf >= 0.95) { sysChip.className = 'chip chip-green'; sysChip.textContent = 'Optimal'; }
+  else if (pf > 0.80) { sysChip.className = 'chip chip-amber'; sysChip.textContent = 'Correcting'; }
+  else { sysChip.className = 'chip chip-red'; sysChip.textContent = 'Critical'; }
+
+  // Chart
+  pfHistory.push(parseFloat(pf.toFixed(3)));
+  if (pfHistory.length > 40) pfHistory.shift();
+  chart.data.datasets[0].data        = pfHistory.slice();
+  chart.data.datasets[0].borderColor = col;
+  chart.update('none');
+
+  // Log events on state change
+  if (sysStatus !== lastStatus) {
+    var lc = sysStatus === 'Fault Detected!' ? 'red' : sysStatus === 'Correcting...' ? 'amber' : 'green';
+    addLog(sysStatus + ' — PF: ' + pf.toFixed(2), lc);
+    lastStatus = sysStatus;
+  }
+  if (capStatus !== lastCap) {
+    addLog('Capacitor bank → ' + capStatus, capStatus === 'OFF' ? 'green' : 'amber');
+    lastCap = capStatus;
+  }
+
+  // Footer
+  document.getElementById('footerTs').textContent = 'Updated: ' + ts();
+}
+
+// ── Chart init ────────────────────────────────────────────────────────────────
+var ctx = document.getElementById('pfChart').getContext('2d');
+chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: Array(40).fill(''),
+    datasets: [{
+      data: pfHistory.slice(),
+      borderColor: 'var(--green)',
+      backgroundColor: 'rgba(0,229,160,0.06)',
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { display: false },
+      y: {
+        min: 0.5, max: 1.05,
+        ticks: { stepSize: 0.1, font: { size: 10, family: 'DM Mono' }, color: '#666a78' },
+        grid: { color: 'rgba(255,255,255,0.05)' },
+        border: { display: false }
+      }
+    },
+    animation: false
+  }
+});
+
+addLog('System initialized — APFC online', 'green');
+setInterval(tick, 400);
+tick();
+</script>
+</body>
+</html>
